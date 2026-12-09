@@ -10,6 +10,7 @@ pipeline {
         IMAGE_NAME = "it-support-ticket-system:jenkins"
         CONTAINER_NAME = "it-support-container"
         TEST_CONTAINER = "it-support-test"
+        DOCKERHUB_REPO = "it-support-ticket-system"
     }
 
     stages {
@@ -77,6 +78,50 @@ pipeline {
                 always {
                     sh 'docker logs $TEST_CONTAINER || true'
                     sh 'docker rm -f $TEST_CONTAINER || true'
+                }
+            }
+        }
+
+        stage('Publish Docker Image') {
+            steps {
+                withCredentials([
+                    usernamePassword(
+                        credentialsId: 'dockerhub-credentials',
+                        usernameVariable: 'DOCKERHUB_USERNAME',
+                        passwordVariable: 'DOCKERHUB_TOKEN'
+                    )
+                ]) {
+                    sh '''
+                        set +x
+
+                        export DOCKER_CONFIG="$(mktemp -d)"
+
+                        trap 'docker logout >/dev/null 2>&1 || true; rm -rf "$DOCKER_CONFIG"' EXIT
+
+                        echo "Logging into Docker Hub..."
+
+                        printf '%s' "$DOCKERHUB_TOKEN" | docker login \
+                            -u "$DOCKERHUB_USERNAME" \
+                            --password-stdin
+
+                        echo "Tagging Docker image..."
+
+                        docker tag "$IMAGE_NAME" \
+                            "$DOCKERHUB_USERNAME/$DOCKERHUB_REPO:latest"
+
+                        docker tag "$IMAGE_NAME" \
+                            "$DOCKERHUB_USERNAME/$DOCKERHUB_REPO:$BUILD_NUMBER"
+
+                        echo "Publishing Docker images..."
+
+                        docker push \
+                            "$DOCKERHUB_USERNAME/$DOCKERHUB_REPO:latest"
+
+                        docker push \
+                            "$DOCKERHUB_USERNAME/$DOCKERHUB_REPO:$BUILD_NUMBER"
+
+                        echo "Docker images published successfully!"
+                    '''
                 }
             }
         }

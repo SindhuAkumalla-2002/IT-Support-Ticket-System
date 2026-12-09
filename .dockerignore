@@ -22,3 +22,7 @@ __pycache__/
 .idea/
 
 README.md
+.jenkins-venv/
+.pytest_cache/
+tests/
+requirements-dev.txt

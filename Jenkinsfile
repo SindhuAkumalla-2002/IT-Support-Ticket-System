@@ -18,7 +18,28 @@ pipeline {
             steps {
                 sh 'git --version'
                 sh 'docker --version'
+                sh 'python3 --version'
                 sh 'docker ps'
+            }
+        }
+
+        stage('Install Dependencies') {
+            steps {
+                sh '''
+                    python3 -m venv .jenkins-venv
+
+                    .jenkins-venv/bin/python -m pip install --upgrade pip
+
+                    .jenkins-venv/bin/python -m pip install -r requirements-dev.txt
+                '''
+            }
+        }
+
+        stage('Run Pytest') {
+            steps {
+                sh '''
+                    .jenkins-venv/bin/python -m pytest -v
+                '''
             }
         }
 

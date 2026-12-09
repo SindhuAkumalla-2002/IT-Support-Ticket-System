@@ -13,6 +13,7 @@ pipeline {
     }
 
     stages {
+
         stage('Verify Environment') {
             steps {
                 sh 'git --version'
@@ -37,17 +38,23 @@ pipeline {
                         --name $TEST_CONTAINER \
                         $IMAGE_NAME
 
-                    curl --fail --retry 10 \
-                        --retry-connrefused --retry-delay 2 \
-                        http://localhost:8001/health
+                    echo "Waiting for test application..."
 
-                    curl --fail \
-                        http://localhost:8001/version
+                    curl --fail --retry 10 \
+                        --retry-all-errors --retry-delay 2 \
+                        --max-time 5 \
+                        http://127.0.0.1:8001/health
+
+                    curl --fail --max-time 5 \
+                        http://127.0.0.1:8001/version
+
+                    echo "Application testing successful!"
                 '''
             }
 
             post {
                 always {
+                    sh 'docker logs $TEST_CONTAINER || true'
                     sh 'docker rm -f $TEST_CONTAINER || true'
                 }
             }
@@ -56,7 +63,11 @@ pipeline {
         stage('Deploy Application') {
             steps {
                 sh '''
+                    echo "Removing old application container..."
+
                     docker rm -f $CONTAINER_NAME || true
+
+                    echo "Deploying new application container..."
 
                     docker run -d \
                         -p 8000:8000 \
@@ -69,15 +80,26 @@ pipeline {
         stage('Verify Deployment') {
             steps {
                 sh '''
-                    curl --fail --retry 10 \
-                        --retry-connrefused --retry-delay 2 \
-                        http://localhost:8000/health
+                    echo "Waiting for deployed application..."
 
-                    curl --fail \
-                        http://localhost:8000/version
+                    curl --fail --retry 10 \
+                        --retry-all-errors --retry-delay 2 \
+                        --max-time 5 \
+                        http://127.0.0.1:8000/health
+
+                    curl --fail --max-time 5 \
+                        http://127.0.0.1:8000/version
 
                     docker ps
+
+                    echo "Deployment verified successfully!"
                 '''
+            }
+
+            post {
+                failure {
+                    sh 'docker logs $CONTAINER_NAME || true'
+                }
             }
         }
     }
@@ -89,6 +111,10 @@ pipeline {
 
         failure {
             echo 'CI/CD Pipeline Failed!'
+        }
+
+        always {
+            echo 'Pipeline Execution Finished!'
         }
     }
 }

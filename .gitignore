@@ -1,11 +1,11 @@
-<<<<<<< HEAD
 .venv/
 __pycache__/
 *.pyc
 *.db
 .env
 .DS_Store
-=======
+
+
 # Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[codz]
@@ -229,4 +229,3 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
->>>>>>> 3cb56c59c701947141f9d3921c833b31c8cc48c1

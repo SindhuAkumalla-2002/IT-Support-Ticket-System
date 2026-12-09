@@ -65,7 +65,7 @@ def health():
 def version():
     return {
         "application": "IT Support Ticket System",
-        "version": "1.0.0"
+        "version": "1.0.1"
     }, 200
 
 if __name__ == '__main__':
